@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speaking practice studio</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="Speaking"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="A speaking practice app with a teleprompter, on-device speech transcription, timed exercises for clear speech, filler words, wit and persuasion. You record a take, add a transcript and get a score out of 100. It also has a bookshelf that opens your own PDFs with a page-turning effect.">
+<style>
+/* system type, soft grey canvas, white rounded cards, one blue accent */
+:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e3e3e8;--blue:#0071e3;--rec:#e0352b;--good:#248a3d;--fill:#e8e8ed;--glass:#f5f5f7cc;--paper:#fbf8f0;--paperink:#2b2620;--d:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;--b:var(--d)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#98989d;--line:#2c2c2e;--blue:#2997ff;--rec:#ff453a;--good:#30d158;--fill:#2c2c2e;--glass:#000c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mute:#98989d;--line:#2c2c2e;--blue:#2997ff;--rec:#ff453a;--good:#30d158;--fill:#2c2c2e;--glass:#000c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 var(--b);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:3;background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line);padding:10px 16px}
+nav{display:flex;max-width:420px;margin:0 auto;background:var(--fill);border-radius:10px;padding:2px}
+nav button{flex:1;border:0;background:none;color:var(--ink);border-radius:8px;padding:6px;font:600 14px var(--d);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0002}
+main{max-width:680px;margin:0 auto;padding:8px 16px 48px}
+h1{font-size:40px;line-height:1.08;letter-spacing:-.025em;margin:28px 0 6px;font-weight:700}h2{font-size:22px;letter-spacing:-.02em;margin:0 0 8px}h3{font-size:17px;margin:14px 0 4px}p{margin:6px 0}
+.mute{color:var(--mute);font-size:15px}
+.group{margin:30px 0 0}.group h2{margin:0}.list{background:var(--card);border-radius:18px;overflow:hidden;margin-top:10px}
+.item{display:flex;width:100%;align-items:center;gap:12px;background:none;border:0;border-top:1px solid var(--line);padding:14px 18px;border-radius:0;text-align:left;color:var(--ink);font:500 17px var(--d);cursor:pointer}
+.item:first-child{border-top:0}.item small{display:block;color:var(--mute);font:400 14px var(--d)}.item span:first-child{flex:1}.item::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.6}
+button,.btn{font:400 17px var(--d);border:0;background:var(--fill);color:var(--blue);border-radius:980px;padding:11px 20px;cursor:pointer;display:inline-block;text-align:center;text-decoration:none}
+button:focus-visible,.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.primary{background:var(--blue);color:#fff}.record{background:var(--rec);color:#fff}
+.days{display:flex;gap:4px;overflow-x:auto}.days button{padding:6px 11px;font-size:14px}.days button[aria-pressed=true]{background:var(--blue);color:#fff}.step{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:6px 0}.step button{flex:1;background:none;text-align:left;color:var(--ink);padding:8px 0;border-radius:6px}.step input{width:22px;height:22px;accent-color:var(--blue)}summary{cursor:pointer;color:var(--blue);margin-top:10px}
+#back{background:none;padding:10px 0;margin-top:8px}
+.card{background:var(--card);border-radius:22px;padding:22px;margin:14px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+textarea,input[type=number]{width:100%;font:17px var(--b);color:var(--ink);background:var(--bg);border:0;border-radius:12px;padding:12px}
+textarea{min-height:140px}
+#prompt{font-size:19px;line-height:1.55;max-height:16em;overflow:auto}
+video{width:100%;border-radius:18px;background:#000;max-height:70vh;display:block}
+.cam{position:relative}.cam.mirror video{transform:scaleX(-1)}
+#prompter{position:absolute;left:10px;right:10px;top:10px;max-height:42%;overflow:auto;background:#000a;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;border-radius:14px;padding:12px 14px;font:600 20px/1.42 var(--d)}#prompter .said{color:#63e68a}#heard{min-height:1.5em}
+.hidden{display:none!important}
+.score{font-size:80px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--fill);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.timer{font:600 26px var(--d);font-variant-numeric:tabular-nums;margin-left:auto}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#reader{position:fixed;inset:0;background:#000;z-index:5;display:flex;flex-direction:column;padding:12px}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pg{background:var(--paper);color:var(--paperink);overflow:hidden;box-shadow:inset 0 0 30px #0000001a}
+.pg canvas{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+#reader .row{justify-content:center;color:#f5f5f7}#reader button{background:#2c2c2e;color:#fff}
+</style></head><body>
+<header><nav><button data-v="practise" aria-pressed="true">Practise</button><button data-v="progress" aria-pressed="false">Progress</button><button data-v="books" aria-pressed="false">Books</button></nav></header>
+<main>
+<section id="practise">
+ <div id="home"><h1>Speak like you mean it.</h1><p class="mute" id="summary">Record a take, get a score, chase 100.</p><div class="card"><h2>Your daily plan</h2><div id="today"></div></div><h2 style="margin-top:30px;font-size:28px">All exercises</h2><div id="groups"></div></div>
+ <div id="drill" class="hidden">
+ <button id="back">&#8249; All exercises</button>
+ <h1 id="name"></h1>
+ <div class="card">
+  <p class="mute" id="how"></p><p id="prompt"></p>
+  <details id="example"><summary>See an example answer</summary><p id="exampletext" class="mute"></p></details>
+  <div class="row"><button id="another">Next prompt</button><span class="timer" id="clock">0:00</span></div>
+ </div>
+ <div class="card">
+  <h2>Record</h2>
+  <p class="mute" id="engine" role="status">The speech model loads the first time you record (41 MB).</p>
+  <div class="cam mirror hidden" id="cam"><video id="vid" playsinline></video><div id="prompter" class="hidden"></div></div>
+  <p id="heard" class="mute" aria-live="polite"></p>
+  <div class="row">
+   <button class="record" id="live">Start recording</button>
+   <button id="mirror" aria-pressed="true">Mirror: on</button>
+   <label class="btn">Use a video<input type="file" id="file" accept="video/*"></label>
+  </div>
+  <p class="mute" id="recmsg">Open in Safari or Chrome to record with text on screen. Tap a finished video to play it. Video stays on your device.</p>
+ </div>
+ <div class="card" id="scorecard">
+  <h2>Transcript and score</h2>
+  <p class="mute">Filled in as you talk. Fix any words the app misheard.</p>
+  <textarea id="tx" aria-label="Transcript"></textarea>
+  <p class="mute">Length of your take in seconds</p>
+  <input type="number" id="secs" min="1" aria-label="Seconds">
+  <div class="row"><button class="primary" id="go">Score this take</button></div>
+  <p class="mute" id="msg" role="status"></p>
+ </div>
+ <div class="card hidden" id="result"></div>
+ </div>
+</section>
+
+<section id="progress" class="hidden"><div class="card"><h2>Your scores</h2><p class="mute" id="where"></p><div id="hist"></div></div></section>
+
+<section id="books" class="hidden"><p class="mute">These books are under copyright, so their text isn't included. Add a PDF you bought or downloaded legally and it opens with turning pages. It stays on this device.</p><div id="shelf"></div></section>
+</main>
+
+<div id="reader" class="hidden">
+ <div class="row"><button id="close">Close book</button><span id="pageno"></span></div>
+ <div id="stage"></div>
+ <div class="row"><button id="prev">Previous page</button><button id="next">Next page</button></div>
+</div>
+
+<script src="pdf.min.js"></script>
+<script src="pdf.worker.min.js"></script>
+<script src="page-flip.browser.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const G=[["Clarity","For slurring and swallowed words"],["Fluency","For stutters and blocks"],["Voice and breath","For a stronger, calmer voice"],["Fillers and structure","For um, like and rambling"],["Quick thinking","For wit on the spot"],["Persuasion","For business and negotiation"]];
+const E=(g,id,type,name,secs,how,...p)=>({g,id,type,name,secs,how,p});
+const EX=[
+E(0,"read","read","Read aloud",90,"Slow, loud, mouth wide. Finish the last sound of every word. About one minute.",
+"When I speak slowly and finish every word, people can follow my thinking. I pause, breathe, and then continue with confidence. There is no prize for reaching the end of a sentence first. The listener needs a moment to picture what I mean, and a short silence gives them that moment. My lips move, my jaw opens, and the last sound of each word arrives clearly. If I notice that I am rushing, I do not panic or apologise. I simply stop, let the breath out, and begin the next phrase a little slower than before. Over time this becomes a habit. Friends ask me to repeat myself less often, meetings feel easier, and the ideas I have been carrying around finally sound as clear outside my head as they do inside it.",
+"Good communication is particularly important in business. A customer rarely remembers every detail of a presentation, but they do remember whether it felt simple and honest. So I begin with the problem they already recognise. I explain what it costs them in time, money, and patience. Then I describe one practical solution and show what would change next week if we started today. I avoid complicated vocabulary when an ordinary word will do. When someone asks a difficult question, I listen all the way to the end, repeat the concern in my own words, and answer it directly. If I do not know something, I say so, and I promise a specific time to return with the answer. Finally, I recommend the next step and ask whether it works for them."),
+E(0,"long","read","Long words",90,"Say each word by syllables first. The recorded take is the natural version.",
+"communication particularly opportunity responsibility statistics enthusiasm specifically entrepreneur negotiation vocabulary individually immediately recommendation approximately international organisation development environment personality successfully unfortunately administration pronunciation relationship"),
+E(0,"twist","read","Tongue twisters",60,"Start slowly. Speed up only while every sound stays clean.",
+"Red lorry, yellow lorry, red lorry, yellow lorry. She sells sea shells by the sea shore. A proper copper coffee pot. Unique New York, unique New York. Toy boat, toy boat, toy boat. Which wristwatches are Swiss wristwatches? Three free throws. Fresh fried fish, fish fresh fried. The big black bug bit the big black bear."),
+E(0,"pencil","warm","Pencil or cork",60,"Hold a clean pencil crosswise, or a cork, gently between your front teeth. Read around it for 30 seconds, take it out, read again and compare. Stay seated. Stop if your jaw or teeth hurt, and skip it with loose teeth or recent dental work.",
+"The morning light came over the city while the traders opened their shutters. Each of them called a greeting, lifted a box, and set out the best things first."),
+E(0,"pataka","warm","Pa-ta-ka",45,"Ten times slowly and crisply, then faster only while it stays clear.","pa ta ka, pa ta ka, pa ta ka, pa ta ka, pa ta ka"),
+E(1,"easy","read","Easy starts",90,"Ease into the first sound of each sentence. If you get stuck, pause, then say the word again gently.",
+"Perhaps people prefer a plain, patient answer. Today I will take my time. Maybe the meeting starts a little late, and that is fine. Before I speak, I let some air out. My first sound can be soft. Nobody needs me to hurry. Many good speakers begin gently and build from there. Please tell me what you were thinking. I would like to hear the whole story. After that I can share my own view. Coffee would be lovely, thank you. Tomorrow we could meet again and talk it through. Kind listeners wait, and I can let them wait. When a word feels difficult, I do not swap it for another one. I slow down, stay with it, and carry on to the end of the thought."),
+E(1,"phrase","read","Pause and phrase",90,"Each slash is a small breath. Keep every group of words smooth.",
+"Today I want to show you / something simple. / Most of us speak / as if we are being chased. / We push the words together / and run out of air. / Instead, / say a few words, / then stop. / Let the idea land. / Breathe out / before you begin again. / The pause may feel long to you, / but to the listener / it sounds calm. / It sounds like someone / who knows what comes next. / When you feel a block coming, / do not fight it. / Soften your lips and tongue, / start the sound slowly, / and keep moving forward. / You are allowed / to take up this time."),
+E(2,"breath","warm","Belly breathing",60,"Hand on stomach. Breathe in so your hand moves out, then speak one short sentence as you breathe out.","My breath goes low, my shoulders stay still."),
+E(2,"trill","warm","Lip trills",60,"Blow through loose lips so they flutter. Add your voice and slide up and down.","Brrr. Low to high, then high to low."),
+E(2,"hum","warm","Humming",60,"Hum with lips closed until you feel a buzz, then open into a vowel.","Mmm... may. Mmm... me. Mmm... my. Mmm... moe. Mmm... moo."),
+E(2,"straw","warm","Straw phonation",60,"Hum through a straw, sliding your pitch up and down. Keep the air steady.","Low to high and back, five times."),
+E(2,"express","read","Expressive reading",90,"Change volume, speed and pitch so it sounds like you mean it.",
+"Picture this. It is five minutes before the biggest meeting of your year, and the screen goes black. No slides. No notes. Nothing! Everyone turns to look at you. What would you do? Most people apologise, fiddle with the cable, and hope. But one woman I imagine does something different. She smiles, closes the laptop, and says quietly, good, now we can actually talk. She leans in. She asks a question. Then she waits, and waits, until somebody answers. Suddenly the room is awake! People interrupt each other. Ideas appear. An hour later they sign. Was it the slides that won them? Not at all. It was a person who sounded certain when everything around her had gone wrong."),
+E(3,"talk","talk","2-minute answer",120,"Point, reason, example, point. Swap every um for a silent pause.",
+"Someone you admire asks what you do and why anyone should care. Explain it so they could repeat it to a friend, with one real example.","Describe a belief you have changed. Say what you used to think, what happened, what you think now and what others could learn from it.","Should schools teach public speaking as a core subject? Take a side, give two reasons, answer the best objection and finish with your recommendation."),
+E(3,"pause","talk","Silent pause challenge",90,"Zero fillers. When you want to say um, close your mouth and count one.",
+"Walk a visitor through your typical day from waking up to going to sleep, and explain which part you would change if you could.","Explain how to make your favourite meal to someone who has never cooked, one step at a time."),
+E(3,"retell","talk","60-second retell",75,"Read something for a few minutes, close it, then explain it.","Explain what you just read to someone who has never heard of it. Start with the main idea, give the most surprising detail and end with why it matters."),
+E(4,"wit","wit","Crowd work",60,"Pick one detail. Exaggerate it, compare it or call it back. Give three comebacks.",
+"Someone in the front row says: I'm a dentist, I've been single for six years, and tonight my mum bought my ticket and she's sitting right next to me.","A man says: I'm an accountant, I love my job, and for fun at the weekend I organise my receipts by colour.","A woman says: I moved back in with my parents last week, and my dad has already given me a curfew. I'm thirty-two."),
+E(4,"both","wit","Both sides",90,"Argue for it for 45 seconds, then against it.","Every group chat should have a strict closing time each night, after which nobody is allowed to send anything.","Pineapple on pizza is the single best thing to happen to food this century."),
+E(4,"compare","wit","Ten comparisons",60,"Finish the sentence ten different ways, fast. No judging.","Waiting for a reply to an important message is like...","Trying to get out of bed on a cold morning is like..."),
+E(5,"sell","talk","Sales pitch",90,"Name what they want, what worries them, and what you're asking for.",
+"A shop owner is busy and has been let down by new services before. Convince her to try yours free for one week.","I say I never drop my phone and cases are ugly. Sell me a phone case anyway, starting with a question."),
+E(5,"nego","talk","Negotiation",90,"Repeat their concern, ask an open question, then make your offer.",
+"Your boss says there is no budget for a raise this year. Respond calmly, find out what would change that, and propose a next step.","A client wants a 30 percent discount or they will walk away. Keep the relationship without simply giving in.")];
+const MORE={
+read:["Imagine you are showing a new colleague around on their first day. You want them to feel welcome, so you speak calmly and clearly. Here is the kitchen, where the good coffee hides on the top shelf. Over there is the quiet room, which everyone pretends not to use for naps. The team meets on Monday mornings, briefly if we are lucky, and each person shares one thing they are working on. Please ask questions, even the ones that seem obvious, because nobody expects you to know everything in your first week. When something goes wrong, tell someone early. A small problem mentioned on Tuesday is much easier to fix than a large surprise on Friday afternoon. At lunch, some of us walk to the corner shop and argue about which sandwich is best. You are invited, although you should know that the argument has been going on for years and nobody has ever won it."],
+twist:["Six slick swans swam slowly south. Peter Piper picked a peck of pickled peppers. How can a clam cram in a clean cream can? A big bug bit a bold bald bear. Four fine fresh fish for you. Irish wristwatch, Irish wristwatch. Good blood, bad blood. Truly rural, truly rural. The sixth sheikh's sixth sheep is sick."],
+easy:["Every morning I make one quiet promise. I will speak at my own pace. If I order food, I will say the thing I really want, not the thing that is easiest to say. If someone asks my name, I will breathe out and let it begin softly. Ahmed, Amira, Omar and Aisha might be in the room, and I will greet each of them without hurrying. Sometimes a word will catch. That is allowed. I can pause, loosen my jaw, and start it again with less force. Afterwards I will not replay the moment all day. One hard word does not spoil a whole conversation. People mostly remember whether I was warm, whether I listened, and whether what I said was useful to them."],
+phrase:["When someone asks me a question, / I do not need / to answer in the same second. / I can look at them, / take a small breath, / and choose my first point. / Then I say it plainly. / If I have a reason, / I give one reason. / If I have an example, / I give one example. / After that, / I stop. / Stopping is a skill. / It leaves space / for the other person, / and it keeps my words / from running into each other / until nobody remembers / where I began."],
+express:["Let me tell you about the worst birthday cake ever baked. It was huge! Three layers, leaning badly to the left, covered in icing the colour of a traffic cone. My friend carried it in slowly, very slowly, holding her breath. Everyone started singing. And then, you will not believe this, the cat jumped. Silence. Total silence. The top layer slid, paused at the edge as if it was thinking about its life, and dropped straight into my uncle's shoe. What did he say? He looked down, looked up, and asked, completely calm, is there a second one? That is the moment I learned something important. A perfect cake is forgotten by Tuesday, but a disaster like that gets told for years."],
+pencil:["Seven small boats left the harbour before breakfast, and by noon each one had returned with a story worth telling.","Please pack the blue bag with bread, butter, and a bottle of water before the bus arrives."],
+talk:["Tell the story of a time you failed at something. Say what happened, what you did next, what you learned, and how you would handle it today.","Pick a product you use every day. Explain what it does well, what annoys you about it, and the one change you would make first.","You are offered a high salary doing dull work or half as much doing work you love. Choose one, defend it, and answer the strongest objection."],
+pause:["Explain how you would plan a day out for a friend visiting your city for the first time, including what you would skip and why.","Describe the best decision you made this year, the other options you had, and what would have happened if you had picked differently."],
+retell:["Octopuses have three hearts. Two of them push blood through the gills, and the third sends it around the rest of the body. Their blood looks blue because it carries oxygen using a copper-based protein, while ours uses iron. The animal is also famous for changing colour in moments, using tiny sacs of pigment in its skin that muscles can stretch or shrink. Much of its nervous system sits in its arms rather than its head, so each arm can handle some simple actions with a degree of independence. All of this comes in a body with no bones, which lets a large octopus squeeze through a surprisingly small gap, limited mainly by the hard beak it uses to eat.",
+"In the eighteen hundreds, a German researcher named Hermann Ebbinghaus tested his own memory by learning lists of meaningless syllables. He found that much of what he learned slipped away quickly, especially in the first hours, and then the loss slowed down. He also noticed that reviewing material again, spread out over time, helped it last. This is now called the spacing effect. It suggests that several short study sessions across a week usually beat one long session the night before. The same idea applies to practising a skill. Twenty minutes of speaking practice every day gives your brain repeated chances to retrieve and repeat a habit, which a single marathon session cannot offer.",
+"Lighthouses once had a problem. A flame sends light in every direction, so most of it never reaches the ships that need it. In the early eighteen hundreds, the French physicist Augustin Fresnel designed a lens made of rings of glass, each angled to bend light into a strong beam. It did the work of a very thick lens while using far less glass, which made it lighter and let less light get absorbed. Lighthouses around the world adopted it, and sailors could see them from much farther away. The same ringed design later appeared in car headlights, stage lamps and camping lanterns."],
+wit:["A man says: I run marathons, and I have mentioned it to everyone here, including the waiter, twice.","A woman says: I teach five-year-olds, and yesterday one of them told me I look tired in a very supportive voice."],
+both:["Everyone should have to wake up at five in the morning.","Cats make better flatmates than people do."],
+compare:["Trying to explain your job to your grandparents is like...","A group project where only one person works is like..."],
+sell:["A gym owner says people already find him through friends. Persuade him to try a paid advert for one month.","Sell me a plain glass of water as if it were the best thing on the menu."],
+nego:["Your landlord wants to raise the rent. Keep the relationship good, ask what is behind the increase, and offer something in return.","A colleague keeps handing you their tasks. Say no to the next one without starting a fight."]};
+EX.forEach(e=>e.p.push(...(MORE[e.id]||[])));
+EX.find(e=>e.id==="retell").p.shift();
+const SAMPLE={
+talk:"I think everyone should learn to speak clearly. The reason is simple: good ideas get ignored when they're hard to follow. For example, a friend of mine had the best plan in our group, but he rushed it and we picked a weaker one. So the skill matters as much as the idea.",
+pause:"I wake up at seven. (pause) Before anything else, I check my phone. (pause) That is the part I would change, because it takes half an hour I wanted for breakfast.",
+retell:"The main idea is this. (give it in one sentence) The part that surprised me most was... (one detail) It matters because... (one reason)",
+wit:"For the dentist: 'Six years? Even your patients can't say no to you with their mouths open.' Then: 'Mum bought the ticket. She's not here for the show, she's here to scout.'",
+both:"For: 'A closing time would let people sleep.' Against: 'The best messages arrive at midnight. You'd be banning the only honest ones.'",
+compare:"Waiting for a reply is like watching a kettle that has read your message and chosen not to boil.",
+sell:"'What made you drop the last service?' (listen) 'So you paid and saw nothing. Try mine free for a week. If no new customer mentions it, you've lost nothing and we stop.'",
+nego:"'It sounds like the budget is tight this year. What would need to happen for it to be possible? Could we agree two targets and review in three months?'"};
+const PLAN=[["Review day",[["read",15],["talk",25],["retell",25],["wit",20],["sell",25],["trill",10]]],
+["Clarity day",[["breath",10],["trill",5],["pencil",10],["pataka",5],["read",25],["long",15],["twist",15],["talk",20],["wit",15]]],
+["Fluency day",[["breath",15],["hum",10],["easy",25],["phrase",25],["talk",20],["retell",25]]],
+["Fillers day",[["breath",5],["trill",5],["pataka",5],["read",15],["pause",30],["talk",30],["retell",30]]],
+["Wit day",[["trill",5],["pencil",10],["twist",15],["express",15],["compare",25],["wit",30],["both",20]]],
+["Persuasion day",[["breath",5],["hum",5],["read",20],["talk",20],["sell",35],["nego",35]]],
+["Voice day",[["breath",15],["trill",10],["hum",10],["straw",10],["express",30],["phrase",20],["retell",25]]]];
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+let day=new Date().getDay();
+const dayKey=()=>"done:"+new Date().toDateString();
+function getDone(){try{return JSON.parse(localStorage.getItem(dayKey())||"[]")}catch(e){return[]}}
+let done=getDone();
+function mark(id,v){done=getDone().filter(x=>x!==id);if(v)done.push(id);try{localStorage.setItem(dayKey(),JSON.stringify(done))}catch(e){}plan()}
+function plan(){const t=$("today");t.textContent="";const[name,items]=PLAN[day],today=day===new Date().getDay();
+ const tabs=el("div",null,"days");DAYS.forEach((d,n)=>{const b=el("button",d);b.setAttribute("aria-pressed",n===day);b.onclick=()=>{day=n;plan()};tabs.append(b)});
+ const count=items.filter(x=>done.includes(x[0])).length;
+ t.append(tabs,el("h3",(today?"Today: ":DAYS[day]+": ")+name),el("p",items.reduce((a,x)=>a+x[1],0)+" minutes"+(today?", "+count+" of "+items.length+" done":""),"mute"));
+ const list=el("div");items.forEach(([id,min])=>{const e=EX.find(x=>x.id===id),row=el("div",null,"step"),c=el("input");c.type="checkbox";c.checked=today&&done.includes(id);c.disabled=!today;c.setAttribute("aria-label","Done: "+e.name);c.onchange=()=>mark(id,c.checked);
+  const b=el("button",e.name);b.onclick=()=>pick(e);row.append(c,b,el("span",min+" min","mute"));list.append(row)});t.append(list)}
+let cur=EX[0],pi=0,takes=[],tick,t0,url,db,uid;
+G.forEach(([t,d],g)=>{const w=el("div",null,"group"),list=el("div",null,"list");w.append(el("h2",t),el("p",d,"mute"),list);
+ EX.filter(e=>e.g===g).forEach(e=>{const b=el("button",null,"item"),x=el("span",e.name);x.append(el("small",e.type==="warm"?"Warm-up, not scored":"Scored"));b.append(x);b.onclick=()=>pick(e);list.append(b)});$("groups").append(w)});
+function show(){$("name").textContent=cur.name;$("how").textContent=cur.how;$("prompt").textContent=cur.p[pi];$("prompt").classList.remove("hidden");$("example").classList.toggle("hidden",!SAMPLE[cur.id]);$("example").open=false;$("exampletext").textContent=SAMPLE[cur.id]||"";$("clock").textContent=fmt(cur.secs);$("result").classList.add("hidden");$("scorecard").classList.toggle("hidden",cur.type==="warm");$("another").classList.toggle("hidden",cur.p.length<2);$("tx").value="";$("secs").value="";$("msg").textContent="";$("cam").classList.add("hidden");$("prompter").classList.add("hidden");$("vid").pause();$("vid").removeAttribute("src");$("heard").textContent=""}
+function pick(e){cur=e;pi=0;show();$("home").classList.add("hidden");$("drill").classList.remove("hidden");scrollTo(0,0)}
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+$("back").onclick=()=>{if(on||busy)return;$("vid").pause();$("drill").classList.add("hidden");$("home").classList.remove("hidden");scrollTo(0,0)};
+$("another").onclick=()=>{if(on||busy)return;pi=(pi+1)%cur.p.length;show()};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===b));["practise","progress","books"].forEach(v=>$(v).classList.toggle("hidden",v!==b.dataset.v))});
+
+function setVideo(blob,known){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);const v=$("vid");v.srcObject=null;v.muted=false;v.src=url;$("cam").classList.remove("hidden");$("prompter").classList.add("hidden");if(known)$("secs").value=known;
+ v.onloadedmetadata=()=>{if(isFinite(v.duration))$("secs").value=Math.round(v.duration)}}
+
+/* speech model: Vosk (open source, runs on this device) */
+let loading;
+function loadModel(){return loading||=(async()=>{$("engine").textContent="Loading the speech model...";
+ if(!window.Vosk){const js=await Promise.all(["vosk-0.bin","vosk-1.bin"].map(async f=>{const r=await fetch(f);if(!r.ok)throw 0;return r.arrayBuffer()}));
+  await new Promise((ok,no)=>{const t=document.createElement("script");t.src=URL.createObjectURL(new Blob(js,{type:"text/javascript"}));t.onload=ok;t.onerror=no;document.head.appendChild(t)})}
+ const parts=await Promise.all(Array.from({length:12},(_,i)=>"model-"+String(i).padStart(2,"0")+".bin").map(async f=>{const r=await fetch(f);if(!r.ok)throw 0;return r.arrayBuffer()}));
+ const m=await Promise.race([Vosk.createModel(URL.createObjectURL(new Blob(parts,{type:"application/gzip"}))),new Promise((_,j)=>setTimeout(j,90000))]);
+ $("engine").textContent="Speech model ready. It runs on your device.";return m})().catch(e=>{loading=null;$("engine").textContent="The speech model couldn't load here. Try Safari or Chrome.";throw e})}
+function recogniser(model,rate,onText){const r=new model.KaldiRecognizer(rate);let done="";
+ r.on("result",m=>{if(m.result.text){done+=m.result.text+" ";onText(done,"")}});
+ r.on("partialresult",m=>onText(done,m.result.partial||""));return r}
+function follow(all){const spans=$("prompter").querySelectorAll("span[data-w]");let i=0;for(const w of words(all)){for(let k=i;k<Math.min(i+8,spans.length);k++)if(spans[k].dataset.w===w){i=k+1;break}}
+ spans.forEach((s,n)=>s.classList.toggle("said",n<i));if(i&&spans[i-1])$("prompter").scrollTop=Math.max(spans[i-1].offsetTop-40,0)}
+function onText(done,part){const all=(done+part).trim();$("tx").value=all;$("heard").textContent=all.split(" ").slice(-12).join(" ");follow(all)}
+function prompter(){const p=$("prompter");p.textContent="";(cur.id==="retell"?"Explain it in your own words. Main idea, one detail, why it matters.":cur.p[pi]).split(" ").forEach(t=>{const s=el("span",t+" ");s.dataset.w=words(t)[0]||"";p.append(s)});
+ if(cur.type!=="read"){p.querySelectorAll("span").forEach(s=>s.removeAttribute("data-w"));p.append(el("div",cur.how))}p.classList.remove("hidden");p.scrollTop=0}
+
+let mirror=true;try{mirror=localStorage.getItem("mirror")!=="0"}catch(e){}
+function setMirror(){$("cam").classList.toggle("mirror",mirror);$("mirror").textContent="Mirror: "+(mirror?"on":"off");$("mirror").setAttribute("aria-pressed",mirror)}
+$("mirror").onclick=()=>{mirror=!mirror;setMirror();try{localStorage.setItem("mirror",mirror?"1":"0")}catch(e){}};setMirror();
+$("vid").onclick=()=>{const v=$("vid");if(v.srcObject)return;v.paused?v.play():v.pause()};
+let rec,stream,chunks,kr,ac,node,on=false,busy=false;
+$("live").onclick=async()=>{if(on){stop();return}if(busy)return;busy=true;$("live").textContent="Getting ready...";
+ try{
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:true})}catch(e){$("recmsg").textContent="The camera is blocked in this view. Open this page in Safari or Chrome and allow camera and microphone. Or film with your phone and tap 'Use a video I filmed'.";throw e}
+  ac=new(window.AudioContext||window.webkitAudioContext)();await ac.resume();
+  const v=$("vid");$("cam").classList.remove("hidden");v.removeAttribute("src");v.srcObject=stream;v.muted=true;v.play().catch(()=>{});prompter();
+  let model=null;if(cur.type!=="warm")try{model=await loadModel()}catch(e){}
+  $("tx").value="";$("heard").textContent="";
+  if(model){kr=recogniser(model,ac.sampleRate,onText);node=ac.createScriptProcessor(4096,1,1);node.onaudioprocess=e=>{try{kr.acceptWaveform(e.inputBuffer)}catch(x){}};ac.createMediaStreamSource(stream).connect(node);node.connect(ac.destination)}
+  chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);rec.start();on=true;if(cur.id==="retell")$("prompt").classList.add("hidden");t0=Date.now();$("live").textContent="Stop recording";
+  tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$("clock").textContent=fmt(Math.max(cur.secs-s,0));if(s>=cur.secs)stop()},250)
+ }catch(e){release();$("live").textContent="Start recording"}
+ busy=false};
+function release(){if(node){node.disconnect();node=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(ac){ac.close();ac=null}}
+function stop(){on=false;$("prompt").classList.remove("hidden");clearInterval(tick);const s=Math.round((Date.now()-t0)/1000);rec.onstop=()=>setVideo(new Blob(chunks,{type:rec.mimeType}),s);rec.stop();
+ if(kr){const r=kr;kr=null;r.retrieveFinalResult();setTimeout(()=>r.remove(),2000)}release();$("live").textContent="Start recording"}
+$("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||on||busy)return;setVideo(f);$("tx").value="";busy=true;
+ let c;try{c=new(window.AudioContext||window.webkitAudioContext)();const audio=await c.decodeAudioData(await f.arrayBuffer()),model=await loadModel();
+  $("secs").value=Math.round(audio.duration);$("engine").textContent="Transcribing your video...";
+  const r=recogniser(model,audio.sampleRate,onText),data=audio.getChannelData(0);
+  for(let i=0;i<data.length;i+=8192){const part=data.subarray(i,i+8192),b=c.createBuffer(1,part.length,audio.sampleRate);b.copyToChannel(part,0);r.acceptWaveform(b)}
+  r.retrieveFinalResult();setTimeout(()=>{r.remove();$("engine").textContent="Transcript done. Check it, then score."},4000+audio.duration*200)}
+ catch(x){$("engine").textContent="Couldn't transcribe that video here. Try Safari or Chrome."}finally{c&&c.close();busy=false}};
+
+const words=s=>s.toLowerCase().replace(/[^a-z0-9'\s-]/g," ").replace(/-/g," ").split(/\s+/).filter(Boolean);
+function fillers(s){return(s.toLowerCase().match(/\b(um+|uh+|erm*|hmm+|you know|i mean|basically|literally|actually|like|sort of|kind of|yani)\b/g)||[]).length}
+function match(a,b){const r=new Array(b.length+1).fill(0);for(const x of a){let d=0;for(let j=1;j<=b.length;j++){const t=r[j];r[j]=x===b[j-1]?d+1:Math.max(r[j],r[j-1]);d=t}}return r[b.length]}
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+$("go").onclick=async()=>{
+ const tx=$("tx").value.trim(),secs=+$("secs").value,w=words(tx);
+ if(w.length<3||!(secs>0)){$("msg").textContent="Add a transcript and the length of your take first.";return}
+ $("go").disabled=true;$("msg").textContent="Scoring...";
+ const ex=cur,prompt=ex.p[pi],wpm=Math.round(w.length/secs*60),f=fillers(tx),fpm=+(f/Math.max(secs,30)*60).toFixed(1);
+ const pace=clamp(1-Math.max(110-wpm,wpm-160,0)/60,0,1),clean=clamp(1-Math.max(fpm-1,0)/9,0,1);
+ let parts=[],tip="",note="";
+ if(ex.type==="read"){const t=words(prompt),m=match(t,w)/Math.max(t.length,w.length);
+  parts=ex.id==="long"?[["Words recognised",m,100]]:[["Words recognised",m,70],["Pace ("+wpm+" words a minute)",pace,30]];
+  tip="Words the mic got wrong are the ones to practise. Say their last sounds clearly.";}
+ else{
+  const timeUse=clamp(secs/(ex.secs*.75),0,1),wit=ex.type==="wit";
+  const delivery=wit?[["Few fillers ("+f+")",clean,20]]:[["Few fillers ("+f+")",clean,30],["Pace ("+wpm+" words a minute)",pace,15],["Used the time",timeUse,10]];
+  parts=delivery;
+  tip=f>2?"Pause in silence where you would say a filler.":wpm>160?"Slow down and finish each word.":wpm<110?"Keep your sentences moving.":timeUse<1?"Keep going longer: add a reason and an example.":"Watch the video back: did you open your mouth and make your point first?";
+  note="This scores delivery only. It can't judge how good or funny your answer was.";
+ }
+ const max=parts.reduce((a,p)=>a+p[2],0),score=Math.round(parts.reduce((a,p)=>a+p[1]*p[2],0)/max*100);
+ render(score,parts,tip,note);
+ save({ex:ex.name,id:ex.id,score,at:Date.now()});mark(ex.id,true);
+ $("go").disabled=false;$("msg").textContent=""};
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function render(score,parts,tip,note){const r=$("result");r.textContent="";r.classList.remove("hidden");r.append(el("div",score+"/100","score"));
+ parts.forEach(([n,v,m])=>{r.append(el("p",n+": "+Math.round(v*m)+" of "+m));const b=el("div",null,"bar"),i=el("i");i.style.width=v*100+"%";b.append(i);r.append(b)});
+ if(tip){r.append(el("h3","Next time"),el("p",tip))}if(note)r.append(el("p",note,"mute"));r.scrollIntoView({behavior:"smooth"})}
+
+function local(){try{return JSON.parse(localStorage.getItem("takes")||"[]")}catch(e){return[]}}
+function save(t){takes.push(t);history();try{localStorage.setItem("takes",JSON.stringify(takes.slice(-300)))}catch(e){}
+ if(db&&uid)db.collection("data/users/"+uid).doc("t"+t.at).set(t).catch(()=>{$("where").textContent="Couldn't sync the last score. It is kept on this device."})}
+function history(){const h=$("hist");h.textContent="";if(!takes.length){h.append(el("p","No takes yet. Score one and it shows here."));return}
+ const best=Math.max(...takes.map(t=>t.score)),days=new Set(takes.map(t=>new Date(t.at).toDateString()));
+ $("summary").textContent="Best "+best+"/100. "+takes.length+" takes over "+days.size+" day"+(days.size>1?"s":"")+".";
+ EX.forEach(e=>{const l=takes.filter(t=>t.id===e.id).sort((a,b)=>a.at-b.at);if(!l.length)return;h.append(el("h3",e.name),el("p","Latest "+l.at(-1).score+", best "+Math.max(...l.map(t=>t.score))));const b=el("div",null,"bar"),i=el("i");i.style.width=l.at(-1).score+"%";b.append(i);h.append(b,el("p",l.slice(-8).map(t=>t.score).join(" → "),"mute"))})}
+takes=local();history();plan();
+(async()=>{if(!window.claude?.use){$("where").textContent="Scores are kept on this device.";return}
+ 
+ const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+ if(d&&u){try{uid=await u.id();db=d;const q=await db.collection("data/users/"+uid).get();const m=new Map(takes.map(t=>[t.at,t]));q.docs.forEach(x=>{const t=x.data();m.set(t.at,{...t})});takes=[...m.values()].sort((a,b)=>a.at-b.at);history();$("where").textContent="Scores are saved to your account and only you can read them."}catch(e){$("where").textContent="Scores are kept on this device."}}
+ else $("where").textContent="Scores are kept on this device."})();
+
+/* books */
+const BOOKS=[
+{id:"tfts",t:"Think Faster, Talk Smarter",a:"Matt Abrahams",n:"For answering on the spot."},
+{id:"infl",t:"Influence",a:"Robert Cialdini",n:"For persuasion."},
+{id:"nstd",t:"Never Split the Difference",a:"Chris Voss",n:"For negotiation."},
+{id:"stut",t:"Self-Therapy for the Stutterer",a:"Malcolm Fraser",n:"Bonus. Free from the Stuttering Foundation.",link:"https://www.stutteringhelp.org/sites/default/files/Book0012_2024.pdf"}];
+function idb(mode,fn){return new Promise((res,rej)=>{const o=indexedDB.open("books",1);o.onupgradeneeded=()=>o.result.createObjectStore("f");o.onerror=()=>rej(o.error);o.onsuccess=()=>{const tx=o.result.transaction("f",mode),q=fn(tx.objectStore("f"));tx.oncomplete=()=>res(q.result);tx.onerror=()=>rej(tx.error)}})}
+const mem={};
+async function getBook(id){if(mem[id])return mem[id];try{return await idb("readonly",s=>s.get(id))}catch(e){}}
+async function shelf(){const s=$("shelf");s.textContent="";for(const b of BOOKS){const have=await getBook(b.id),c=el("div",null,"card"),info=el("div");info.append(el("h2",b.t),el("p",b.a+". "+b.n,"mute"));const row=el("div",null,"row");
+ if(have){const o=el("button","Open book","primary");o.onclick=()=>openBook(b.id);row.append(o)}
+ const l=el("label",have?"Replace PDF":"Add your PDF","btn"),i=el("input");i.type="file";i.accept="application/pdf";i.onchange=async()=>{const f=i.files[0];if(!f)return;mem[b.id]=f;try{await idb("readwrite",st=>st.put(f,b.id))}catch(e){}shelf()};l.append(i);row.append(l);
+ if(b.link){const a=el("a","Get the free PDF","btn");a.href=b.link;a.target="_blank";row.append(a)}
+ c.append(info,row);s.append(c)}}
+shelf();
+let flip,doc,pages,token=0;
+async function openBook(id){const my=++token;$("reader").classList.remove("hidden");const st=$("stage");st.textContent="";$("pageno").textContent="Opening...";
+ try{const f=await getBook(id);doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;if(my!==token)return;
+  const vp=(await doc.getPage(1)).getViewport({scale:1}),ratio=vp.height/vp.width;
+  const W=st.clientWidth,H=st.clientHeight,two=W>760,pw=Math.floor(Math.min((two?W/2:W)-8,H/ratio)),ph=Math.floor(pw*ratio);
+  const host=el("div");host.style.width=(two?pw*2:pw)+"px";st.append(host);
+  pages=Array.from({length:doc.numPages},()=>el("div",null,"pg"));
+  flip=new St.PageFlip(host,{width:pw,height:ph,size:"fixed",usePortrait:!two,showCover:true,maxShadowOpacity:.5,flippingTime:800,mobileScrollSupport:false});
+  await draw(0);flip.loadFromHTML(pages);flip.on("flip",e=>{draw(e.data);count(e.data)});count(0)}
+ catch(e){$("pageno").textContent="This file couldn't be opened. Try another PDF without a password."}}
+function count(i){$("pageno").textContent="Page "+(i+1)+" of "+doc.numPages}
+async function draw(i){const d=doc;for(let n=0;n<pages.length;n++){const p=pages[n];if(Math.abs(n-i)>4){if(p.firstChild){p.textContent="";p.busy=false}continue}
+ if(p.busy)continue;p.busy=true;const pg=await d.getPage(n+1),v=pg.getViewport({scale:1}),s=pg.getViewport({scale:900/v.width}),c=el("canvas");c.width=s.width;c.height=s.height;await pg.render({canvasContext:c.getContext("2d"),viewport:s}).promise;if(d!==doc)return;p.append(c)}}
+$("next").onclick=()=>flip&&flip.flipNext();$("prev").onclick=()=>flip&&flip.flipPrev();
+$("close").onclick=()=>{token++;$("reader").classList.add("hidden");try{flip&&flip.destroy()}catch(e){}flip=null;doc=null;$("stage").textContent=""};
+addEventListener("keydown",e=>{if(!flip)return;if(e.key==="ArrowRight")flip.flipNext();if(e.key==="ArrowLeft")flip.flipPrev();if(e.key==="Escape")$("close").click()});
+</script></body></html>
