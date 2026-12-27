@@ -82,7 +82,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 </section>
 
 <section id="progress" class="hidden"><div class="card"><h2>Your scores</h2><p class="mute" id="where"></p><div id="hist"></div></div>
-<div class="card"><h2>Coherence</h2><div id="judgehist"></div></div>
+<div class="card"><h2>Judged answers</h2><div id="judgehist"></div></div>
 <div class="card"><h2>Phone link</h2><p class="mute">Lets your phone send answers to your laptop. Use the same address and passphrase on both.</p><p class="mute">Mailbox address</p><input type="url" id="mailurl" aria-label="Mailbox address" style="width:100%;box-sizing:border-box;margin-bottom:8px" autocapitalize="off" autocorrect="off" spellcheck="false"><p class="mute">Passphrase</p><input type="password" id="pass" aria-label="Passphrase" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:8px" autocapitalize="off" autocorrect="off" spellcheck="false"><p><label><input type="checkbox" id="islaptop"> This device is the laptop that runs Qwen</label></p><div class="row"><button id="savelink">Save and test</button><button id="showpass">Show or hide</button><button id="newpass">Create passphrase</button></div><p class="mute" id="linkmsg" role="status"></p></div></section>
 
 <section id="books" class="hidden"><p class="mute">These books are under copyright, so their text isn't included. Add a PDF you bought or downloaded legally and it opens with turning pages. It stays on this device.</p><div id="shelf"></div></section>
@@ -185,7 +185,7 @@ function plan(){const t=$("today");t.textContent="";const[name,items]=PLAN[day],
 let cur=EX[0],pi=0,takes=[],tick,t0,url,db,uid;
 G.forEach(([t,d],g)=>{const w=el("div",null,"group"),list=el("div",null,"list");w.append(el("h2",t),el("p",d,"mute"),list);
  EX.filter(e=>e.g===g).forEach(e=>{const b=el("button",null,"item"),x=el("span",e.name);x.append(el("small",e.type==="warm"?"Warm-up, not scored":"Scored"));b.append(x);b.onclick=()=>pick(e);list.append(b)});$("groups").append(w)});
-function show(){$("name").textContent=cur.name;$("how").textContent=cur.how;$("prompt").textContent=cur.p[pi];$("prompt").classList.remove("hidden");$("example").classList.toggle("hidden",!SAMPLE[cur.id]);$("example").open=false;$("exampletext").textContent=SAMPLE[cur.id]||"";$("clock").textContent=fmt(cur.secs);$("result").classList.add("hidden");$("scorecard").classList.toggle("hidden",cur.type==="warm");$("another").classList.toggle("hidden",cur.p.length<2);$("tx").value="";$("secs").value="";$("msg").textContent="";$("cam").classList.add("hidden");$("prompter").classList.add("hidden");$("vid").pause();$("vid").removeAttribute("src");$("heard").textContent=""}
+function show(){$("name").textContent=cur.name;$("how").textContent=cur.how;$("prompt").textContent=cur.p[pi];$("prompt").classList.remove("hidden");$("example").classList.toggle("hidden",!SAMPLE[cur.id]);$("example").open=false;$("exampletext").textContent=SAMPLE[cur.id]||"";$("clock").textContent=fmt(cur.secs);$("result").classList.add("hidden");$("scorecard").classList.toggle("hidden",cur.type==="warm");$("another").classList.toggle("hidden",cur.p.length<2);window.heardWords=[];$("tx").value="";$("secs").value="";$("msg").textContent="";$("cam").classList.add("hidden");$("prompter").classList.add("hidden");$("vid").pause();$("vid").removeAttribute("src");$("heard").textContent=""}
 function pick(e){cur=e;pi=0;show();$("home").classList.add("hidden");$("drill").classList.remove("hidden");scrollTo(0,0)}
 const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 $("back").onclick=()=>{if(on||busy)return;$("vid").pause();$("drill").classList.add("hidden");$("home").classList.remove("hidden");scrollTo(0,0)};
@@ -203,8 +203,8 @@ function loadModel(){return loading||=(async()=>{$("engine").textContent="Loadin
  const parts=await Promise.all(Array.from({length:12},(_,i)=>"model-"+String(i).padStart(2,"0")+".bin").map(async f=>{const r=await fetch(f);if(!r.ok)throw 0;return r.arrayBuffer()}));
  const m=await Promise.race([Vosk.createModel(URL.createObjectURL(new Blob(parts,{type:"application/gzip"}))),new Promise((_,j)=>setTimeout(j,90000))]);
  $("engine").textContent="Speech model ready. It runs on your device.";return m})().catch(e=>{loading=null;$("engine").textContent="The speech model couldn't load here. Try Safari or Chrome.";throw e})}
-function recogniser(model,rate,onText){const r=new model.KaldiRecognizer(rate);let done="";
- r.on("result",m=>{if(m.result.text){done+=m.result.text+" ";onText(done,"")}});
+function recogniser(model,rate,onText){const r=new model.KaldiRecognizer(rate);let done="";r.setWords(true);const heard=window.heardWords=[];
+ r.on("result",m=>{if(m.result.result)heard.push(...m.result.result);if(m.result.text){done+=m.result.text+" ";onText(done,"")}});
  r.on("partialresult",m=>onText(done,m.result.partial||""));return r}
 function follow(all){const spans=$("prompter").querySelectorAll("span[data-w]");let i=0;for(const w of words(all)){for(let k=i;k<Math.min(i+8,spans.length);k++)if(spans[k].dataset.w===w){i=k+1;break}}
  spans.forEach((s,n)=>s.classList.toggle("said",n<i));if(i&&spans[i-1])$("prompter").scrollTop=Math.max(spans[i-1].offsetTop-40,0)}
