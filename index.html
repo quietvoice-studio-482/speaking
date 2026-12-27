@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data: http://localhost:11434 https://*.ts.net; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Speaking practice studio</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="Speaking"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="A speaking practice app with a teleprompter, on-device speech transcription, timed exercises for clear speech, filler words, wit and persuasion. You record a take, add a transcript and get a score out of 100. It also has a bookshelf that opens your own PDFs with a page-turning effect.">
 <style>
@@ -72,14 +72,18 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
   <textarea id="tx" aria-label="Transcript"></textarea>
   <p class="mute">Length of your take in seconds</p>
   <input type="number" id="secs" min="1" aria-label="Seconds">
-  <div class="row"><button class="primary" id="go">Score this take</button></div>
+  <div class="row"><button class="primary" id="go">Score this take</button><button id="judge">Judge my answer</button></div>
+  <p class="mute" id="judgemsg" role="status"></p>
   <p class="mute" id="msg" role="status"></p>
  </div>
  <div class="card hidden" id="result"></div>
+ <div class="card hidden" id="judgeout"></div>
  </div>
 </section>
 
-<section id="progress" class="hidden"><div class="card"><h2>Your scores</h2><p class="mute" id="where"></p><div id="hist"></div></div></section>
+<section id="progress" class="hidden"><div class="card"><h2>Your scores</h2><p class="mute" id="where"></p><div id="hist"></div></div>
+<div class="card"><h2>Coherence</h2><div id="judgehist"></div></div>
+<div class="card"><h2>Laptop link</h2><p class="mute">On your laptop, leave this empty. On your phone, paste your private .ts.net address.</p><input type="url" id="laptop" aria-label="Laptop address" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box"><div class="row"><button id="savelaptop">Save and test</button></div><p class="mute" id="linkmsg" role="status"></p></div></section>
 
 <section id="books" class="hidden"><p class="mute">These books are under copyright, so their text isn't included. Add a PDF you bought or downloaded legally and it opens with turning pages. It stays on this device.</p><div id="shelf"></div></section>
 </main>
@@ -311,4 +315,5 @@ async function draw(i){const d=doc;for(let n=0;n<pages.length;n++){const p=pages
 $("next").onclick=()=>flip&&flip.flipNext();$("prev").onclick=()=>flip&&flip.flipPrev();
 $("close").onclick=()=>{token++;$("reader").classList.add("hidden");try{flip&&flip.destroy()}catch(e){}flip=null;doc=null;$("stage").textContent=""};
 addEventListener("keydown",e=>{if(!flip)return;if(e.key==="ArrowRight")flip.flipNext();if(e.key==="ArrowLeft")flip.flipPrev();if(e.key==="Escape")$("close").click()});
-</script></body></html>
+</script>
+<script src="judge.js"></script></body></html>
