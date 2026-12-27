@@ -83,5 +83,5 @@ $("savelink").onclick=async()=>{let u=$("mailurl").value.trim().replace(/\/+(mai
  try{await post("list","job");$("linkmsg").textContent="Mailbox connected."}catch(e){$("linkmsg").textContent=e.status===401?"The mailbox rejected that passphrase.":"Saved, but the mailbox can't be reached."}flush()};
 draw();flush();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)flush()});addEventListener("online",flush);/* the laptop keeps checking even when its tab is in the background */
-setInterval(()=>{if(isLaptop||!document.hidden)flush()},30000);
+setInterval(()=>{if(isLaptop||!document.hidden)flush()},60000);
 })();
